@@ -9,8 +9,8 @@ let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!Array.isArray(S.profiles))S={profiles:[],sound:true,voice:false};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const THEMES=['pokemon','sport','animaux'];
-const TH={pokemon:{nom:'Pokémon',ic:'⚡'},sport:{nom:'Sportifs',ic:'🏆'},animaux:{nom:'Animaux',ic:'🐾'}};
+const THEMES=['pokemon','sport','animaux','fiction'];
+const TH={pokemon:{nom:'Pokémon',ic:'⚡',sub:'Toutes les générations'},sport:{nom:'Sportifs',ic:'🏆',sub:'Légendes du sport'},animaux:{nom:'Animaux',ic:'🐾',sub:'Du monde entier'},fiction:{nom:'Fiction',ic:'🦸',sub:'Super-héros, manga, jeux vidéo'}};
 const fix=p=>{p.col=p.col||{};THEMES.forEach(t=>{const c=p.col[t]=p.col[t]||{};c.owned=c.owned||{};c.gen=c.gen||1;c.last=c.last||[]});p.packs=p.packs||[];p.sk=p.sk||{};p.dust=p.dust||0;p.cl=p.cl||6;p.mode=p.mode||'auto';p.theme=p.theme||'pokemon';p.sets=p.sets||0;p.okTot=p.okTot||0;return p};
 S.profiles.forEach(fix);
 let P=null,G=null,CV={gen:1,f:'all'},PV=0,SCR='';
@@ -48,7 +48,7 @@ const IC={back:sv('<path d="M15 5l-7 7 7 7"/>'),close:sv('<path d="M6 6l12 12M18
  star:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z" fill="currentColor"/></svg>',
  bksp:sv('<path d="M9 5h11v14H9l-6-7z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/>'),check:sv('<path d="M5 12.5l4.5 4.5L19 7.5"/>')};
 const EMB=t=>`<span class="emb">${TH[t].ic}</span>`;
-const PACKC={pokemon:['#ff5964','#ffb02e','#8b5cf6'],sport:['#16a34a','#0ea5e9','#1e3a8a'],animaux:['#f59e0b','#84cc16','#0f766e']};
+const PACKC={pokemon:['#ff5964','#ffb02e','#8b5cf6'],sport:['#16a34a','#0ea5e9','#1e3a8a'],animaux:['#f59e0b','#84cc16','#0f766e'],fiction:['#ef4444','#8b5cf6','#0ea5e9']};
 let packN=0;
 function packSVG(t,n){const W=200,H=300,T=46,k=++packN,c=PACKC[t];let top='M0 10';for(let x=0;x<W;x+=10)top+=` L${x+5} 0 L${x+10} 10`;top+=` L${W} ${T} L0 ${T}Z`;
  let body=`M0 ${T} L${W} ${T} L${W} ${H-10}`;for(let x=W;x>0;x-=10)body+=` L${x-5} ${H} L${x-10} ${H-10}`;body+='Z';
@@ -57,19 +57,20 @@ function packSVG(t,n){const W=200,H=300,T=46,k=++packN,c=PACKC[t];let top='M0 10
  <circle cx="100" cy="135" r="58" fill="#fff" opacity=".95"/><text x="100" y="158" text-anchor="middle" font-size="64">${TH[t].ic}</text><text x="100" y="236" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" font-family="Baloo 2,sans-serif">BOOSTER</text><text x="100" y="268" text-anchor="middle" font-size="19" font-weight="700" fill="#fff" opacity=".92" font-family="Baloo 2,sans-serif">${TH[t].nom} · ${n} cartes</text></g>
  <g class="ptop"><path d="${top}" fill="url(#pg${k})"/><path d="${top}" fill="#1d2a4d" opacity=".14"/></g><line class="tline" x1="2" y1="${T}" x2="${W-2}" y2="${T}" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6"/></svg>`}
 
-/* ---------- Photos des sportifs : importées par les parents, gardées sur l'appareil (IndexedDB), jamais en ligne ---------- */
-const SPIMG={},SPCR={};
+/* ---------- Images ajoutées par les parents (sportifs, personnages de fiction) : gardées sur l'appareil (IndexedDB), jamais en ligne ---------- */
+const SPIMG={},SPCR={},FIMG={};
+const imgKey=(t,id)=>t==='fiction'?'fiction:'+id:id;
 const IDB={p:null,open(){return this.p||(this.p=new Promise((res,rej)=>{const r=indexedDB.open('chasse-savoirs-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('sport');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))},
  async tx(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('sport',mode),st=t.objectStore('sport');let out;fn(st,v=>out=v);t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)})},
  put(k,v){return this.tx('readwrite',st=>st.put(v,k))},del(k){return this.tx('readwrite',st=>st.delete(k))},clear(){return this.tx('readwrite',st=>st.clear())},
  all(){return this.tx('readonly',(st,set)=>{const o={};const c=st.openCursor();c.onsuccess=()=>{const k=c.result;if(k){o[k.key]=k.value;k.continue()}else set(o)}})}};
-function setImg(id,b,cr){if(SPIMG[id])URL.revokeObjectURL(SPIMG[id]);if(b){SPIMG[id]=URL.createObjectURL(b);SPCR[id]=cr||null}else{delete SPIMG[id];delete SPCR[id]}}
+function setImg(id,b,cr,t='sport'){const M=t==='fiction'?FIMG:SPIMG;if(M[id])URL.revokeObjectURL(M[id]);if(b){M[id]=URL.createObjectURL(b);if(t==='sport')SPCR[id]=cr||null}else{delete M[id];if(t==='sport')delete SPCR[id]}}
 const normN=s=>String(s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z]/g,'');
 /* Photo d'un sportif : celle importée par les parents, sinon celle incluse dans l'appli. */
 const spPhoto=p=>SPIMG[p.id]||(typeof SPPH!=='undefined'&&SPPH[normN(p.n)]?`photos/sport/${normN(p.n)}.jpg`:null);
 const spCredit=p=>SPCR[p.id]||(typeof SPPH!=='undefined'&&SPPH[normN(p.n)]?{a:SPPH[normN(p.n)][0],l:SPPH[normN(p.n)][1]}:null);
-COLLS.sport.art=spPhoto;COLLS.sport.spr=spPhoto;
-function nameIndex(){const o={};COLLS.sport.items.forEach(p=>{o[normN(p.n)]=p;if(ALIAS[p.n])o[normN(ALIAS[p.n])]=p});return o}
+COLLS.sport.art=spPhoto;COLLS.sport.spr=spPhoto;COLLS.fiction.art=COLLS.fiction.spr=p=>FIMG[p.id]||null;
+function nameIndex(t){const o={};COLLS[t].items.forEach(p=>{o[normN(p.n)]=p;if(t==='sport'&&ALIAS[p.n])o[normN(ALIAS[p.n])]=p});return o}
 function csvRows(t){const rows=[],d=(t.split('\n')[0].match(/;/g)||[]).length>=(t.split('\n')[0].match(/,/g)||[]).length?';':',';let row=[],f='',q=false;
  for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}else if(c==='"')q=true;else if(c===d){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
  if(f||row.length){row.push(f);rows.push(row)}return rows}
@@ -82,28 +83,30 @@ async function readZip(file,onEntry){const buf=new Uint8Array(await file.arrayBu
   if(name.endsWith('/')||/(^|\/)(__MACOSX|\.)/.test(name))continue;const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),data=buf.slice(ds,ds+cs);
   onEntry(name,async()=>m===0?new Blob([data]):m===8?await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob():null)}}
 async function shrink(b){const bm=await createImageBitmap(b),s=Math.min(1,360/bm.width),c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);if(bm.close)bm.close();return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
-let UNMATCHED=[];
-async function importPhotos(files,say){const ent=[];
+let UNMATCHED=[],UNMT='sport';
+async function importPhotos(files,say,t='sport'){const ent=[];
  for(const f of files){if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){if(typeof DecompressionStream==='undefined')throw new Error('nozip');await readZip(f,(name,get)=>ent.push({name,get}))}else ent.push({name:f.name,get:async()=>f})}
  let cred={};const csv=ent.find(e=>/\.csv$/i.test(e.name));if(csv)cred=parseCredits(await (await csv.get()).text());
- const idx=nameIndex(),imgs=ent.filter(e=>/\.(jpe?g|png|webp)$/i.test(e.name)),miss=[];let ok=0;
+ const idx=nameIndex(t),imgs=ent.filter(e=>/\.(jpe?g|png|webp)$/i.test(e.name)),miss=[];let ok=0;
  for(let i=0;i<imgs.length;i++){const e=imgs[i],base=e.name.split('/').pop(),cr=cred[base]||null,p=(cr&&cr.n&&idx[normN(cr.n)])||idx[normN(base.replace(/\.[^.]+$/,''))];
   if(i%10===0)say(`Import en cours : ${i+1} / ${imgs.length}…`);
   if(!p){miss.push({base,get:e.get,cr});continue}
-  try{const b=await shrink(await e.get());await IDB.put(p.id,{b,cr});setImg(p.id,b,cr);ok++}catch(err){miss.push({base,get:e.get,cr})}}
- UNMATCHED=miss;return{ok,miss:miss.length,total:imgs.length}}
-async function loadPhotos(){try{const all=await IDB.all();for(const[k,v]of Object.entries(all))if(v&&v.b)setImg(+k,v.b,v.cr);
+  try{const b=await shrink(await e.get());await IDB.put(imgKey(t,p.id),{b,cr});setImg(p.id,b,cr,t);ok++}catch(err){miss.push({base,get:e.get,cr})}}
+ UNMATCHED=miss;UNMT=t;return{ok,miss:miss.length,total:imgs.length}}
+async function loadPhotos(){try{const all=await IDB.all();for(const[k,v]of Object.entries(all))if(v&&v.b){if(/^fiction:/.test(k))setImg(+k.slice(8),v.b,v.cr,'fiction');else setImg(+k,v.b,v.cr)}
  if(Object.keys(all).length){if(SCR==='home')scrHome();else if(SCR==='col')scrCol();else if(SCR==='profiles')scrProfiles()}}catch(e){}}
 
 /* ---------- Cartes ---------- */
 function artHTML(t,p,o={}){const C=COLLS[t];
  if(t==='pokemon')return `<img class="pk ${o.sil?'sil':''}" crossorigin="anonymous" src="${C.art(p)}" alt="">`;
  if(t==='sport'){const u=!o.sil&&spPhoto(p);return u?`<span class="aph sph">${C.face(p)}<img src="${u}" alt=""><span class="phfl">${flagOf(p.c)}</span><span class="phsp">${SPORTS[p.sp][1]} ${SPORTS[p.sp][0]}</span></span>`:`<span class="${o.sil?'silf':''}">${C.face(p)}</span>`}
+ if(t==='fiction'){const u=!o.sil&&FIMG[p.id];return u?`<span class="aph sph">${C.face(p)}<img src="${u}" alt=""><span class="phfl">${UNIV[p.u].ic}</span><span class="phsp">${UNIV[p.u].nom}</span></span>`:`<span class="${o.sil?'silf':''}">${C.face(p)}</span>`}
  const u=C.art(p);return `<span class="aph ${o.sil?'silp':''}">${C.face(p)}<img data-sci="${esc(p.sci)}" crossorigin="anonymous" ${u?`src="${u}"`:''} alt=""></span>`}
 function cardHTML(t,p,o={}){return `<button class="card th-${t} r-${p.r} ${o.flip?'flip':''} ${o.hint?'hint-'+p.r:''}" ${o.i!=null?`data-i="${o.i}"`:''} ${o.id?`data-id="${p.id}"`:''} style="--d:${o.d||0}ms" aria-label="${o.flip&&!o.sil?esc(p.n):'Carte'}">
  <span class="cin"><span class="cback">${EMB(t)}</span><span class="cface"><span class="ch"><b>${o.sil?'?':esc(p.n)}</b><i>${o.sil&&t!=='pokemon'?'':COLLS[t].num(p)}</i></span><span class="cart">${artHTML(t,p,o)}</span><span class="cr">${RAR[p.r].nom}</span></span></span><span class="badge"></span></button>`}
 function miniHTML(t,p,sil){const C=COLLS[t];if(t==='pokemon')return `<img class="spr ${sil?'sil':''}" loading="lazy" crossorigin="anonymous" src="${C.spr(p)}" alt="">`;
- if(t==='sport'){const u=!sil&&spPhoto(p);return u?`<span class="aph mini sph"><img loading="lazy" src="${u}" alt=""><i>${flagOf(p.c)}</i></span>`:`<span class="${sil?'silf':''}">${C.mini(p)}</span>`}const u=C.spr(p);return `<span class="aph mini ${sil?'silp':''}">${C.mini(p)}<img data-sci="${esc(p.sci)}" loading="lazy" crossorigin="anonymous" ${u?`src="${u}"`:''} alt=""></span>`}
+ if(t==='sport'){const u=!sil&&spPhoto(p);return u?`<span class="aph mini sph"><img loading="lazy" src="${u}" alt=""><i>${flagOf(p.c)}</i></span>`:`<span class="${sil?'silf':''}">${C.mini(p)}</span>`}
+ if(t==='fiction'){const u=!sil&&FIMG[p.id];return u?`<span class="aph mini sph"><img loading="lazy" src="${u}" alt=""><i>${UNIV[p.u].ic}</i></span>`:`<span class="${sil?'silf':''}">${C.mini(p)}</span>`}const u=C.spr(p);return `<span class="aph mini ${sil?'silp':''}">${C.mini(p)}<img data-sci="${esc(p.sci)}" loading="lazy" crossorigin="anonymous" ${u?`src="${u}"`:''} alt=""></span>`}
 function refreshImgs(){document.querySelectorAll('img[data-sci]:not([src])').forEach(im=>{const u=IMGMAP[im.dataset.sci];if(u)im.src=u})}
 document.addEventListener('load',e=>{if(e.target&&e.target.tagName==='IMG')e.target.classList.add('ok')},true);
 document.addEventListener('error',e=>{if(e.target&&e.target.tagName==='IMG'){e.target.classList.add('err');if(e.target.dataset.sci)e.target.remove()}},true);
@@ -111,6 +114,7 @@ function needImgs(t,list){if(t==='animaux')COLLS.animaux.fetch(list,refreshImgs)
 function avatar(p,cls=''){const f=p.fav,C=f&&COLLS[f.t],it=C&&C.items[f.id-1];
  if(it){if(f.t==='pokemon')return `<span class="av ${cls}" style="--pc:${p.color}"><img crossorigin="anonymous" src="${C.art(it)}" alt=""></span>`;
   if(f.t==='sport')return `<span class="av ${cls} avp" style="--pc:${SPORTS[it.sp][2]}"><span class="ave">${SPORTS[it.sp][1]}</span>${spPhoto(it)?`<img class="cov" src="${spPhoto(it)}" alt="">`:''}</span>`;
+  if(f.t==='fiction')return `<span class="av ${cls} avp" style="--pc:${UNIV[it.u].col}"><span class="ave">${UNIV[it.u].ic}</span>${FIMG[it.id]?`<img class="cov" src="${FIMG[it.id]}" alt="">`:''}</span>`;
   const u=C.art(it);return `<span class="av ${cls} avp" style="--pc:${p.color}"><span class="ave">${it.e}</span>${u?`<img class="cov" crossorigin="anonymous" src="${u}" alt="">`:''}</span>`}
  return `<span class="av ${cls}" style="--pc:${p.color}">${esc((p.name||'?')[0].toUpperCase())}</span>`}
 function preload(t,list){if(t==='pokemon')list.forEach(p=>{const im=new Image();im.crossOrigin='anonymous';im.src=COLLS.pokemon.art(p)});needImgs(t,list)}
@@ -121,7 +125,7 @@ function flash(){const f=document.createElement('div');f.className='flash';docum
 function modal(html,cls=''){closeModal();const m=document.createElement('div');m.className='mod '+cls;m.innerHTML=`<div class="mbox">${html}</div>`;document.body.appendChild(m);m.addEventListener('click',e=>{if(e.target===m&&!m.dataset.sticky)closeModal()});return m}
 function closeModal(){document.querySelectorAll('.mod').forEach(m=>m.remove())}
 function confirmBox(title,text,okLabel,fn,danger=true){modal(`<h3>${title}</h3><p>${text}</p><div class="mrow"><button class="btn" id="mno">Annuler</button><button class="btn ${danger?'r':'y'}" id="myes">${okLabel}</button></div>`);on('#mno',closeModal);on('#myes',()=>{closeModal();fn()})}
-function genModal(t,list){const g=list[list.length-1],G2=COLLS[t].gens;confetti(140);SFX.leg();modal(`<h3>${G2[g-2].nom} : complet !</h3><p>Bravo, tu as toute la série « ${G2[g-2].nom} ».<br>Les boosters ${TH[t].nom} contiennent maintenant : <b>${G2[g-1].nom}</b>.</p><button class="btn y big" id="mok">Génial !</button>`);on('#mok',closeModal)}
+function genModal(t,list){const g=list[list.length-1],G2=COLLS[t].gens;confetti(140);SFX.leg();modal(`<h3>${G2[g-2].nom} : complet !</h3><p>Bravo, tu as ${/^Lot/.test(G2[g-2].nom)?`toutes les cartes du ${G2[g-2].nom}`:`toute la série « ${G2[g-2].nom} »`}.<br>Les boosters ${TH[t].nom} contiennent maintenant : <b>${G2[g-1].nom}</b>.</p><button class="btn y big" id="mok">Génial !</button>`);on('#mok',closeModal)}
 
 /* ---------- Écran : joueurs ---------- */
 function scrProfiles(){SCR='profiles';P=null;G=null;document.body.dataset.th=S.lastTh||'pokemon';
@@ -143,7 +147,7 @@ function newProfile(){let col=COLORS[S.profiles.length%COLORS.length],cl=6;
   const p=fix({id:Date.now(),name,color:col,cl});S.profiles.push(p);save();closeModal();P=p;scrTheme(true)})}
 function scrTheme(first){SCR='theme';
  app.innerHTML=`<div class="scr"><header class="top">${first?'<span></span>':`<button class="ibtn" id="back">${IC.back}<span>Retour</span></button>`}<h2 class="ttl">${esc(P.name)}, choisis ton thème</h2><span style="width:3rem"></span></header>
- <div class="thl">${THEMES.map(t=>`<button class="thtile th-${t}" data-t="${t}"><span class="thi">${TH[t].ic}</span><b>${TH[t].nom}</b><small>${fmt(COLLS[t].items.length)} cartes à collectionner</small></button>`).join('')}</div>
+ <div class="thl">${THEMES.map(t=>`<button class="thtile th-${t}" data-t="${t}"><span class="thi">${TH[t].ic}</span><b>${TH[t].nom}</b><small>${TH[t].sub}<br>${fmt(COLLS[t].items.length)} cartes</small></button>`).join('')}</div>
  <p class="tip">Tu pourras changer de thème quand tu veux depuis l'accueil.</p></div>`;
  on('#back',scrHome);app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{setTheme(b.dataset.t);S.lastTh=b.dataset.t;save();if(!cnt(P.theme))scrStarter();else scrHome()})}
 function scrStarter(){SCR='starter';const t=P.theme,st=COLLS[t].starters();preload(t,st);
@@ -282,7 +286,7 @@ function scrBooster(){if(!P.packs.length)return scrHome();SCR='booster';G=null;
 /* ---------- Écran : collection ---------- */
 function scrCol(){SCR='col';const t=P.theme,C=COLLS[t],c=P.col[t];if(CV.gen>c.gen)CV.gen=c.gen;const g=CV.gen,gens=[];for(let x=1;x<=c.gen;x++)gens.push(x);
  const hv=x=>inGen(t,x).filter(p=>c.owned[p.id]).length;
- const list=inGen(t,g).filter(p=>CV.f==='all'||(CV.f==='own'?c.owned[p.id]:!c.owned[p.id]));
+ const list=inGen(t,g).filter(p=>CV.f==='all'||(CV.f==='own'?c.owned[p.id]:!c.owned[p.id]));if(C.cmp)list.sort(C.cmp);
  const cell=p=>{const o=c.owned[p.id],cost=RAR[p.r].cost,can=!o&&P.dust>=cost;
   return o?`<button class="cell r-${p.r}" data-id="${p.id}">${miniHTML(t,p)}<b>${esc(p.n)}</b><i>${C.num(p)}</i>${o>1?`<em>×${o}</em>`:''}</button>`
    :`<button class="cell miss r-${p.r} ${can?'can':''}" data-id="${p.id}" aria-label="Carte manquante">${miniHTML(t,p,true)}<b>?</b><i>${t==='pokemon'?C.num(p):RAR[p.r].nom}</i>${can?`<em class="can">${IC.dust}${cost}</em>`:''}</button>`};
@@ -297,7 +301,7 @@ function scrCol(){SCR='col';const t=P.theme,C=COLLS[t],c=P.col[t];if(CV.gen>c.ge
  app.querySelectorAll('.cell').forEach(b=>b.onclick=()=>detail(C.items[+b.dataset.id-1]))}
 function detail(p){const t=P.theme,C=COLLS[t],o=P.col[t].owned[p.id],cost=RAR[p.r].cost,isFav=P.fav&&P.fav.t===t&&P.fav.id===p.id;
  if(o){modal(`<div class="detail r-${p.r}"><div class="row" style="--n:1">${cardHTML(t,p,{flip:true})}</div><div class="info"><h3>${esc(p.n)}</h3><span class="rtag">${RAR[p.r].nom}</span>${C.info(p).map(x=>`<p>${x}</p>`).join('')}<p>Tu l'as eue ${o>1?o+' fois':'une fois'}.</p>
-  ${isFav?'<p><b>C\'est ta carte préférée.</b></p>':'<button class="btn y" id="fav">C\'est ma préférée</button>'}<button class="btn" id="mok">Fermer</button><p class="credit">${t==='sport'&&spCredit(p)?`Photo : ${esc(spCredit(p).a||'auteur inconnu')}${spCredit(p).l?' · '+esc(spCredit(p).l):''} (Wikimedia Commons)`:t==='sport'&&SPIMG[p.id]?'Photo ajoutée par les parents.':C.credit}</p></div></div>`);refreshImgs();
+  ${isFav?'<p><b>C\'est ta carte préférée.</b></p>':'<button class="btn y" id="fav">C\'est ma préférée</button>'}<button class="btn" id="mok">Fermer</button><p class="credit">${t==='sport'&&spCredit(p)?`Photo : ${esc(spCredit(p).a||'auteur inconnu')}${spCredit(p).l?' · '+esc(spCredit(p).l):''} (Wikimedia Commons)`:t==='sport'&&SPIMG[p.id]?'Photo ajoutée par les parents.':t==='fiction'&&FIMG[p.id]?'Image ajoutée par les parents.':C.credit}</p></div></div>`);refreshImgs();
   on('#fav',()=>{P.fav={t,id:p.id};save();closeModal();SFX.ok()});on('#mok',closeModal);return}
  const can=P.dust>=cost;
  modal(`<div class="detail r-${p.r}"><div class="row" style="--n:1">${cardHTML(t,p,{flip:true,sil:true})}</div><div class="info"><h3>Carte mystère</h3><span class="rtag">${RAR[p.r].nom}</span><p>Tu ne l'as pas encore.</p><p>Pour l'obtenir : ${cost} poussières. Tu en as ${P.dust}.</p>
@@ -329,17 +333,14 @@ function scrParent(){SCR='parent';if(PV>=S.profiles.length)PV=0;const p=S.profil
   <div class="prow"><span>Bilan</span><p>${plural(p.sets,'série')} · ${plural(p.okTot,'bonne réponse','bonnes réponses')} · ${THEMES.map(t=>`${TH[t].ic} ${Object.keys(p.col[t].owned).length}`).join(' · ')} cartes · ${plural(p.dust,'poussière')} · ${plural(p.packs.length,'booster')} en attente</p></div>
   ${sec||'<p>Pas encore de questions jouées.</p>'}${sec?'<p class="note">En rouge : moins de 60 % de réussite. Ces notions reviennent plus souvent dans les séries.</p>':''}
   <div class="mrow left"><button class="btn y" id="gift">Offrir un booster</button><button class="btn" id="reset">Remettre à zéro</button><button class="btn r" id="del">Supprimer ce joueur</button></div></section>`:''}
- <section class="panel"><h3>Photos des sportifs</h3><p>${COLLS.sport.items.filter(spPhoto).length} sportifs sur ${COLLS.sport.items.length} ont une photo (incluse dans l'appli ou ajoutée ici). Pour en ajouter ou en remplacer : un .zip avec un fichier de crédits, ou des images nommées comme le sportif (« Teddy Riner.jpg »). Les photos ajoutées restent sur cet appareil.</p>
-  <div class="mrow left"><button class="btn y" id="pzip">Importer une banque (.zip)</button><button class="btn" id="pimg">Ajouter des photos</button>${Object.keys(SPIMG).length?'<button class="btn r" id="pclr">Effacer les photos</button>':''}</div>
-  <input type="file" id="fzip" accept=".zip,application/zip,application/x-zip-compressed" hidden><input type="file" id="fimg" accept="image/*,.csv" multiple hidden>
-  <p id="impst" class="note"></p><div id="unm"></div></section>
+ ${imgPanel('sport')}${imgPanel('fiction')}
  <section class="panel"><h3>Sauvegarde</h3><p>Les progrès sont enregistrés sur cet appareil, dans ce navigateur. Copiez ce code de temps en temps dans une note ou un mail : il permet de tout restaurer, ici ou sur un autre appareil.</p>
   <textarea id="exp" readonly rows="3">${backupCode()}</textarea><div class="mrow left"><button class="btn" id="copy">Copier le code</button></div>
   <textarea id="imp" rows="3" placeholder="Collez ici un code de sauvegarde"></textarea><div class="mrow left"><button class="btn" id="restore">Restaurer</button></div></section>
- <section class="panel"><h3>Règles du jeu</h3><p>Une série = 10 questions, dans une matière ou en « Générale » (toutes matières). À partir de 7 bonnes réponses : un booster de 3 cartes du thème choisi ; 10 sur 10 : 4 cartes. La dernière carte (et la carte bonus) a plus de chances d'être rare ou légendaire. Les boosters ne contiennent que la série en cours ; la suivante se débloque quand elle est complète.</p>
-  <p>Chances par carte : commune 78 %, rare 20 %, légendaire 2 % (dernière carte : 50 / 42 / 8 %). Une carte en double devient de la poussière (1, 2 ou 5). La poussière est commune aux trois thèmes ; une carte manquante s'obtient pour 5, 10 ou 30 poussières.</p>
+ <section class="panel"><h3>Règles du jeu</h3><p>Une série = 10 questions, dans une matière ou en « Générale » (toutes matières). À partir de 7 bonnes réponses : un booster de 3 cartes du thème choisi ; 10 sur 10 : 4 cartes. La dernière carte (et la carte bonus) a plus de chances d'être rare ou légendaire. Les boosters ne contiennent que la série (ou le lot de 50 cartes) en cours ; la suivante se débloque quand elle est complète.</p>
+  <p>Chances par carte : commune 78 %, rare 20 %, légendaire 2 % (dernière carte : 50 / 42 / 8 %). Une carte en double devient de la poussière (1, 2 ou 5). La poussière est commune à tous les thèmes ; une carte manquante s'obtient pour 5, 10 ou 30 poussières.</p>
   <p>Les questions sont fabriquées au hasard par le jeu (calculs, conjugaisons, phrases, dates, pays…) selon le programme de 6e et de 5e. La difficulté de chaque notion s'adapte aux résultats.</p>
-  <p>Images : Pokémon depuis PokéAPI (The Pokémon Company) ; animaux depuis Wikipédia et Wikimedia Commons (licences libres). Les sportifs sont représentés par des cartes illustrées, sans photo. Une connexion internet est nécessaire pour voir une image la première fois ; elle reste ensuite disponible hors ligne.</p></section></div></div>`;
+  <p>Images : Pokémon depuis PokéAPI (The Pokémon Company) ; animaux depuis Wikipédia et Wikimedia Commons (licences libres). Sportifs : photos de Wikimedia Commons (licences libres, auteur et licence sur chaque carte). Personnages de fiction : cartes illustrées, les personnages appartiennent à leurs auteurs et éditeurs. Une connexion internet est nécessaire pour voir une image la première fois ; elle reste ensuite disponible hors ligne.</p></section></div></div>`;
  on('#back',scrProfiles);
  $('#snd').onchange=e=>{S.sound=e.target.checked;save()};$('#voi').onchange=e=>{S.voice=e.target.checked;save()};on('#pin',()=>{S.pin=null;save();parentGate()});
  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{PV=+b.dataset.p;scrParent()});
@@ -349,23 +350,28 @@ function scrParent(){SCR='parent';if(PV>=S.profiles.length)PV=0;const p=S.profil
    document.querySelectorAll('[data-gt]').forEach(b=>b.onclick=()=>{p.packs.push({t:b.dataset.gt,n:3});save();closeModal();scrParent()})});
   on('#reset',()=>confirmBox(`Remettre ${esc(p.name)} à zéro ?`,'Les collections, la poussière et les statistiques seront effacées.','Remettre à zéro',()=>{Object.assign(p,{col:{},dust:0,packs:[],sk:{},sets:0,okTot:0,fav:null});fix(p);save();scrParent()}));
   on('#del',()=>confirmBox(`Supprimer ${esc(p.name)} ?`,'Ce joueur et toutes ses collections seront effacés.','Supprimer',()=>{S.profiles.splice(PV,1);PV=0;save();scrParent()}))}
- const runImp=async files=>{if(!files||!files.length)return;const say=t=>{const e=$('#impst');if(e)e.textContent=t};say('Lecture du fichier…');
-  try{const r=await importPhotos([...files],say);say(`${r.ok} photo${r.ok>1?'s':''} ajoutée${r.ok>1?'s':''} sur ${r.total}.${r.miss?` ${r.miss} non reconnue${r.miss>1?'s':''} : choisissez le sportif ci-dessous.`:''}`);showUnmatched()}
-  catch(e){say(e.message==='nozip'?'Cet appareil ne sait pas ouvrir les .zip : décompressez le dossier, puis utilisez « Ajouter des photos ».':'Import impossible : vérifiez le fichier.')}};
- on('#pzip',()=>$('#fzip').click());on('#pimg',()=>$('#fimg').click());
- $('#fzip').onchange=e=>runImp(e.target.files);$('#fimg').onchange=e=>runImp(e.target.files);
- on('#pclr',()=>confirmBox('Effacer toutes les photos ?','Les cartes des sportifs reprendront leur dessin. Vous pourrez réimporter la banque.','Effacer',async()=>{await IDB.clear();Object.keys(SPIMG).forEach(k=>setImg(+k,null));scrParent()}));
+ const runImp=async(files,t)=>{if(!files||!files.length)return;const say=x=>{const e=$('#impst-'+t);if(e)e.textContent=x};say('Lecture du fichier…');
+  try{const r=await importPhotos([...files],say,t);say(`${r.ok} image${r.ok>1?'s':''} ajoutée${r.ok>1?'s':''} sur ${r.total}.${r.miss?` ${r.miss} non reconnue${r.miss>1?'s':''} : choisissez ${t==='sport'?'le sportif':'le personnage'} ci-dessous.`:''}`);showUnmatched()}
+  catch(e){say(e.message==='nozip'?'Cet appareil ne sait pas ouvrir les .zip : décompressez le dossier, puis utilisez « Ajouter des images ».':'Import impossible : vérifiez le fichier.')}};
+ ['sport','fiction'].forEach(t=>{const M=t==='fiction'?FIMG:SPIMG;on('#pzip-'+t,()=>$('#fzip-'+t).click());on('#pimg-'+t,()=>$('#fimg-'+t).click());
+  $('#fzip-'+t).onchange=e=>runImp(e.target.files,t);$('#fimg-'+t).onchange=e=>runImp(e.target.files,t);
+  on('#pclr-'+t,()=>confirmBox(t==='sport'?'Effacer les photos ajoutées ?':'Effacer les images ajoutées ?',t==='sport'?'Les sportifs retrouveront la photo incluse dans l\'appli, ou leur dessin.':'Les personnages retrouveront leur carte illustrée.','Effacer',async()=>{for(const k of Object.keys(M)){await IDB.del(imgKey(t,+k));setImg(+k,null,null,t)}scrParent()}))});
  showUnmatched();
  on('#copy',async()=>{const t=$('#exp');try{await navigator.clipboard.writeText(t.value);$('#copy').textContent='Copié !'}catch(e){t.select();$('#copy').textContent='Code sélectionné'}});
  on('#restore',()=>{const v=$('#imp').value.trim();if(!v)return;let o=null;try{o=JSON.parse(decodeURIComponent(escape(atob(v))))}catch(e){}
   if(!o||!Array.isArray(o.profiles)){$('#imp').value='';$('#imp').placeholder='Code non reconnu, vérifiez-le';return}
   confirmBox('Restaurer cette sauvegarde ?','Les joueurs actuels seront remplacés par ceux de la sauvegarde.','Restaurer',()=>{S=o;S.profiles.forEach(fix);save();scrParent()})})}
 
-function showUnmatched(){const box=$('#unm');if(!box)return;if(!UNMATCHED.length){box.innerHTML='';return}
- const opts=COLLS.sport.items.filter(p=>!SPIMG[p.id]).sort((a,b)=>a.n.localeCompare(b.n,'fr')).map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('');
- box.innerHTML=`<table class="stat"><tbody>${UNMATCHED.slice(0,60).map((u,i)=>`<tr><td>${esc(u.cr&&u.cr.n||u.base)}</td><td><select data-u="${i}"><option value="">Choisir le sportif…</option>${opts}</select></td><td><button class="btn" data-ua="${i}">Associer</button></td></tr>`).join('')}</tbody></table>`;
+function imgPanel(t){const sp=t==='sport',M=sp?SPIMG:FIMG,C=COLLS[t],n=sp?C.items.filter(spPhoto).length:Object.keys(FIMG).length;
+ return `<section class="panel"><h3>${sp?'Photos des sportifs':'Images des personnages de fiction'}</h3><p>${sp?`${n} sportifs sur ${C.items.length} ont une photo (incluse dans l'appli ou ajoutée ici). Pour en ajouter ou en remplacer : un .zip avec un fichier de crédits, ou des images nommées comme le sportif (« Teddy Riner.jpg »).`:`Les ${C.items.length} personnages ont des cartes illustrées (emblème et couleur de leur univers). ${n?`${n} ont une image ajoutée ici. `:''}Vous pouvez y mettre vos propres images : des fichiers nommés comme le personnage (« Mario.png », « Spider-Man.jpg »), ou un .zip qui les contient.`} Les images ajoutées restent sur cet appareil.</p>
+  <div class="mrow left"><button class="btn y" id="pzip-${t}">Importer un .zip</button><button class="btn" id="pimg-${t}">Ajouter des images</button>${Object.keys(M).length?`<button class="btn r" id="pclr-${t}">Effacer les images ajoutées</button>`:''}</div>
+  <input type="file" id="fzip-${t}" accept=".zip,application/zip,application/x-zip-compressed" hidden><input type="file" id="fimg-${t}" accept="image/*,.csv" multiple hidden>
+  <p id="impst-${t}" class="note"></p><div id="unm-${t}"></div></section>`}
+function showUnmatched(){['sport','fiction'].forEach(t=>{const b=$('#unm-'+t);if(b&&t!==UNMT)b.innerHTML=''});const t=UNMT,M=t==='fiction'?FIMG:SPIMG,box=$('#unm-'+t);if(!box)return;if(!UNMATCHED.length){box.innerHTML='';return}
+ const opts=COLLS[t].items.filter(p=>!M[p.id]).sort((a,b)=>a.n.localeCompare(b.n,'fr')).map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('');
+ box.innerHTML=`<table class="stat"><tbody>${UNMATCHED.slice(0,60).map((u,i)=>`<tr><td>${esc(u.cr&&u.cr.n||u.base)}</td><td><select data-u="${i}"><option value="">${t==='sport'?'Choisir le sportif…':'Choisir le personnage…'}</option>${opts}</select></td><td><button class="btn" data-ua="${i}">Associer</button></td></tr>`).join('')}</tbody></table>`;
  box.querySelectorAll('[data-ua]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.ua,sel=box.querySelector(`[data-u="${i}"]`),id=+sel.value;if(!id)return;const u=UNMATCHED[i];
-  try{const bl=await shrink(await u.get());await IDB.put(id,{b:bl,cr:u.cr});setImg(id,bl,u.cr);UNMATCHED.splice(i,1);showUnmatched()}catch(e){b.textContent='Erreur'}})}
+  try{const bl=await shrink(await u.get());await IDB.put(imgKey(t,id),{b:bl,cr:u.cr});setImg(id,bl,u.cr,t);UNMATCHED.splice(i,1);showUnmatched()}catch(e){b.textContent='Erreur'}})}
 
 /* ---------- Clavier physique ---------- */
 document.addEventListener('keydown',e=>{if(!G||G.lock||SCR!=='quiz'||document.querySelector('.mod'))return;const q=G.qs[G.i];
@@ -377,6 +383,6 @@ if(!window.AndroidApp&&'serviceWorker' in navigator&&(location.protocol==='https
 window.__back=()=>{const m=document.querySelector('.mod');if(m){const b=m.querySelector('#mok,#mno');if(b)b.click();else closeModal();return true}
  if(SCR==='profiles')return false;if(SCR==='quiz'){$('#quit').click();return true}if(SCR==='booster'||SCR==='starter')return true;
  if(SCR==='home'||SCR==='parent'||SCR==='theme'){scrProfiles();return true}scrHome();return true};
-window.__game={importPhotos,get SPIMG(){return SPIMG},get G(){return G},get P(){return P},get S(){return S},force(id,mode){const s=SK[id];if(!s||!P)return;LASTM=s.m;const qs=[];for(let i=0;i<10;i++){const q=s.f(skillD(s));q.sk=id;q.d=skillD(s);finalize(q,mode||modeFor(q.d));qs.push(q)}G={m:s.m,qs,i:0,ok:0,res:[],buf:'',sel:[],lock:false};scrQ()}};
+window.__game={importPhotos,get SPIMG(){return SPIMG},get FIMG(){return FIMG},get G(){return G},get P(){return P},get S(){return S},force(id,mode){const s=SK[id];if(!s||!P)return;LASTM=s.m;const qs=[];for(let i=0;i<10;i++){const q=s.f(skillD(s));q.sk=id;q.d=skillD(s);finalize(q,mode||modeFor(q.d));qs.push(q)}G={m:s.m,qs,i:0,ok:0,res:[],buf:'',sel:[],lock:false};scrQ()}};
 scrProfiles();loadPhotos();
 })();

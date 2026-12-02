@@ -96,13 +96,21 @@ const MATS={
  sci:{nom:'Sciences',court:'Sciences',ic:'🔬',col:'#10b981',cold:'#047857'},
  hg:{nom:'Histoire-géo et EMC',court:'Histoire-géo',ic:'🌍',col:'#f59e0b',cold:'#b45309'}};
 
+/* Lots de cartes : répartit une liste en lots (taille donnée par caps), en mélangeant les familles
+   et en étalant légendaires puis rares puis communes. Écrit le numéro de lot dans p.g (à partir de first). */
+function dealLots(list,caps,key,first=1){const o={L:0,R:1,C:2},n=caps.map(()=>0);
+ [...list].sort((a,b)=>o[a.r]-o[b.r]||key(a).localeCompare(key(b),'fr')||a.n.localeCompare(b.n,'fr')).forEach(p=>{let k=0;
+  for(let i=1;i<caps.length;i++)if(n[i]/caps[i]<n[k]/caps[k])k=i;n[k]++;p.g=first+k})}
+const lotNames=N=>Array.from({length:N},(_,i)=>({nom:`Lot ${i+1}`,court:`Lot ${i+1}`}));
+
 /* Contexte des petits problèmes, selon le thème choisi à l'accueil. */
 let THEME='pokemon';
 const PRENOMS=[['Léa','f'],['Hugo','m'],['Inès','f'],['Nathan','m'],['Jade','f'],['Lucas','m'],['Chloé','f'],['Adam','m'],['Manon','f'],['Théo','m'],['Zoé','f'],['Rayan','m'],['Lina','f'],['Noah','m'],['Emma','f'],['Gabriel','m'],['Sarah','f'],['Yanis','m'],['Louise','f'],['Malo','m'],['Camille','f'],['Sacha','m']];
 function who(){if(THEME==='pokemon'&&typeof PKLIST!=='undefined'){const p=pick(PKLIST.slice(0,151));return{n:p.n,g:'m'}}const[n,g]=pick(PRENOMS);return{n,g}}
 const CTXOBJ={pokemon:[['baie','baies','f'],['Poké Ball','Poké Balls','f'],['potion','potions','f'],['badge','badges','m']],
  sport:[['ballon','ballons','m'],['maillot','maillots','m'],['médaille','médailles','f'],['gourde','gourdes','f']],
- animaux:[['graine','graines','f'],['poisson','poissons','m'],['carotte','carottes','f'],['pomme','pommes','f']]};
+ animaux:[['graine','graines','f'],['poisson','poissons','m'],['carotte','carottes','f'],['pomme','pommes','f']],
+ fiction:[['bouclier','boucliers','m'],['potion','potions','f'],['cristal','cristaux','m'],['étoile','étoiles','f']]};
 const thing=()=>pick(CTXOBJ[THEME]||CTXOBJ.pokemon);
 const il=p=>p.g==='f'?'elle':'il';
 const de=n=>(/^[aeiouyéèêâîôûh]/i.test(n)?"d'":'de ')+n;
