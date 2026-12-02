@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),path=require('path');
 const root=path.join(__dirname,'..');
 const ctx={console,Math,Date,JSON,Object,Array,String,Number,Set,Map,RegExp,isFinite,parseInt,parseFloat};
 vm.createContext(ctx);
-const order=['js/core.js','js/coll-pokemon-data.js','js/coll-pokemon.js','js/coll-sport.js','js/coll-animaux.js','js/conj.js','js/q-maths.js','js/q-francais.js','js/q-sciences.js','js/q-histgeo.js'];
+const order=['js/core.js','js/coll-pokemon-data.js','js/coll-pokemon.js','js/coll-sport.js','js/coll-sport-photos.js','js/coll-animaux.js','js/conj.js','js/q-maths.js','js/q-francais.js','js/q-sciences.js','js/q-histgeo.js'];
 let code='';for(const f of order){const p=path.join(root,f);if(fs.existsSync(p))code+=fs.readFileSync(p,'utf8')+'\n;\n'}
 code+='this.__=({SKILLS,finalize,check,validate,dispV,fmt,valOf,THEME:()=>THEME,setTheme:t=>{THEME=t}});';
 vm.runInContext(code,ctx,{filename:'all.js'});

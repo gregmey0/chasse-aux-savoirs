@@ -28,6 +28,7 @@ jobs:
           mkdir -p android/app/src/main/assets/js
           cp index.html manifest.webmanifest icon-192.png icon-512.png android/app/src/main/assets/
           cp js/*.js android/app/src/main/assets/js/
+          cp -r photos android/app/src/main/assets/
 
       - name: Compiler l'APK
         run: gradle -p android assembleRelease -PversionCode=${{ github.run_number }} --no-daemon --stacktrace

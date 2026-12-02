@@ -7,7 +7,7 @@ Jeu de révisions pour la 6e et la 5e, sur tablette (paysage) ou téléphone (po
 - **Questions fabriquées au hasard** par le jeu, hors ligne : QCM, réponses à taper (pavé numérique, clavier avec accents), mots à toucher dans une phrase, listes à remettre dans l'ordre, éléments à relier.
 - **Difficulté adaptative** par notion, et zone parents (code à 4 chiffres) avec les réussites par compétence.
 
-**Photos des sportifs** : aucune photo n'est publiée dans ce dépôt. Les parents importent leur propre banque (fichier .zip, avec un fichier de crédits) depuis la zone parents ; chaque photo est reliée au sportif d'après son nom, réduite et gardée uniquement sur l'appareil, avec l'auteur et la licence affichés sur la carte.
+**Photos des sportifs** : 500 photos issues de Wikimedia Commons (licences libres : CC BY, CC BY-SA, CC0, domaine public…), redimensionnées et incluses dans `photos/sport/`. Auteur, licence et page d'origine de chacune : [`photos/CREDITS.csv`](photos/CREDITS.csv) ; l'auteur et la licence sont aussi affichés sur chaque carte. La zone parents permet d'ajouter d'autres photos, gardées sur l'appareil.
 
 Usage familial. Images des Pokémon : [PokéAPI](https://pokeapi.co/) (The Pokémon Company). Photos des animaux : Wikipédia et Wikimedia Commons (licences libres). Les sportifs sont représentés par des cartes illustrées, sans photo.
 
