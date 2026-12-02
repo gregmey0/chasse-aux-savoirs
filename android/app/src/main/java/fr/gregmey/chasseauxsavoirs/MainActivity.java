@@ -90,6 +90,7 @@ public class MainActivity extends Activity {
                 if ("GET".equals(request.getMethod()) && host != null
                         && (host.equals("raw.githubusercontent.com")
                         || host.equals("upload.wikimedia.org")
+                        || host.equals("thumb.wikimedia.org")
                         || host.equals("fonts.googleapis.com")
                         || host.equals("fonts.gstatic.com"))) {
                     return cached(u.toString());

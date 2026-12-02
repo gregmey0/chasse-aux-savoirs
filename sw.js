@@ -1,6 +1,6 @@
-const V='cs-app-v1',IMG='cs-img-v1';
+const V='cs-app-v2',IMG='cs-img-v1';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./js/core.js','./js/coll-pokemon-data.js','./js/coll-pokemon.js','./js/coll-sport.js','./js/coll-animaux.js','./js/conj.js','./js/q-maths.js','./js/q-francais.js','./js/q-sciences.js','./js/q-histgeo.js','./js/app.js'];
-const IMGHOSTS=['raw.githubusercontent.com','upload.wikimedia.org','fonts.googleapis.com','fonts.gstatic.com'];
+const IMGHOSTS=['raw.githubusercontent.com','upload.wikimedia.org','thumb.wikimedia.org','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!==IMG).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
