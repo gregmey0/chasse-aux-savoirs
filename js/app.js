@@ -63,7 +63,7 @@ function artHTML(t,p,o={}){const C=COLLS[t];
  if(t==='sport')return `<span class="${o.sil?'silf':''}">${C.face(p)}</span>`;
  const u=C.art(p);return `<span class="aph ${o.sil?'silp':''}">${C.face(p)}<img data-sci="${esc(p.sci)}" crossorigin="anonymous" ${u?`src="${u}"`:''} alt=""></span>`}
 function cardHTML(t,p,o={}){return `<button class="card th-${t} r-${p.r} ${o.flip?'flip':''} ${o.hint?'hint-'+p.r:''}" ${o.i!=null?`data-i="${o.i}"`:''} ${o.id?`data-id="${p.id}"`:''} style="--d:${o.d||0}ms" aria-label="${o.flip&&!o.sil?esc(p.n):'Carte'}">
- <span class="cin"><span class="cback">${EMB(t)}</span><span class="cface"><span class="ch"><b>${o.sil?'?':esc(p.n)}</b><i>${COLLS[t].num(p)}</i></span><span class="cart">${artHTML(t,p,o)}</span><span class="cr">${RAR[p.r].nom}</span></span></span><span class="badge"></span></button>`}
+ <span class="cin"><span class="cback">${EMB(t)}</span><span class="cface"><span class="ch"><b>${o.sil?'?':esc(p.n)}</b><i>${o.sil&&t!=='pokemon'?'':COLLS[t].num(p)}</i></span><span class="cart">${artHTML(t,p,o)}</span><span class="cr">${RAR[p.r].nom}</span></span></span><span class="badge"></span></button>`}
 function miniHTML(t,p,sil){const C=COLLS[t];if(t==='pokemon')return `<img class="spr ${sil?'sil':''}" loading="lazy" crossorigin="anonymous" src="${C.spr(p)}" alt="">`;
  if(t==='sport')return `<span class="${sil?'silf':''}">${C.mini(p)}</span>`;const u=C.spr(p);return `<span class="aph mini ${sil?'silp':''}">${C.mini(p)}<img data-sci="${esc(p.sci)}" loading="lazy" crossorigin="anonymous" ${u?`src="${u}"`:''} alt=""></span>`}
 function refreshImgs(){document.querySelectorAll('img[data-sci]:not([src])').forEach(im=>{const u=IMGMAP[im.dataset.sci];if(u)im.src=u})}

@@ -203,6 +203,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sface .sfl{position:absolute;left:6%;top:5%;font-size:calc(var(--cw,8rem)/7.5);line-height:1}
 .sface .ssp{position:absolute;left:0;right:0;bottom:5%;text-align:center;color:#fff;font-weight:800;font-size:calc(var(--cw,8rem)/13);text-shadow:0 .1rem .2rem rgba(0,0,0,.35)}
 .silf{filter:grayscale(1) brightness(.5);opacity:.6}
+.silf .sin,.silf .sfl,.silf .ssp,.silf i{display:none}
 .aph{position:relative;width:100%;height:100%;display:grid;place-items:center;overflow:hidden}
 .aph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .35s}.aph img.ok{opacity:1}
 .aface{font-size:calc(var(--cw,8rem)/2.6);line-height:1}
@@ -269,6 +270,8 @@ table.stat{border-collapse:collapse;width:100%;font-size:1rem;font-family:Nunito
  .thtile{width:min(16rem,80vw);height:auto;padding:1.2rem;flex-direction:row;gap:1rem;justify-content:flex-start}.thtile .thi{width:5rem;height:5rem;font-size:3.2rem;margin:0}.thl{flex-direction:column;flex-wrap:nowrap;overflow-y:auto}
  .thtile b,.thtile small{text-align:left}.thtile>b{font-size:1.7rem}
  .row{--cw:min(13rem,calc((94vw - (var(--n) - 1) * 1rem) / var(--n)),40vh);gap:1rem}
+ .stage .row{flex-wrap:wrap;--cw:min(11.5rem,43vw,30vh);row-gap:3.2rem;column-gap:1rem;padding-bottom:2.6rem}
+ .stage{justify-content:flex-start;padding-top:1rem;overflow-y:auto}
  .ptile{width:9.5rem;height:12rem}.av{width:5rem;height:5rem;font-size:2.4rem}
  .grid{grid-template-columns:repeat(auto-fill,minmax(6.2rem,1fr))}
 }
